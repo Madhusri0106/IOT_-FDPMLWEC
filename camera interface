@@ -1,1 +1,114 @@
+import cv2
+from datetime import datetime
 
+# Open default webcam
+camera = cv2.VideoCapture(0)
+
+# Check camera connection
+if not camera.isOpened():
+    print("Error: Camera not detected!")
+    exit()
+
+print("Camera connected successfully!")
+
+recording = False
+video_writer = None
+
+print("\nCAMERA CONTROLS")
+print("-------------------------")
+print("P = Capture Photo")
+print("V = Start Video Recording")
+print("S = Stop Video Recording")
+print("Q = Quit")
+
+while True:
+
+    # Read camera frame
+    ret, frame = camera.read()
+
+    if not ret:
+        print("Unable to read camera frame")
+        break
+
+    # Display recording status
+    if recording:
+        cv2.putText(
+            frame,
+            "RECORDING",
+            (20, 40),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            1,
+            (0, 0, 255),
+            2
+        )
+
+        video_writer.write(frame)
+
+    # Show live camera
+    cv2.imshow("Python Camera Test", frame)
+
+    # Keyboard controls
+    key = cv2.waitKey(1) & 0xFF
+
+    # Capture photo
+    if key == ord('p'):
+
+        filename = datetime.now().strftime(
+            "photo_%Y%m%d_%H%M%S.jpg"
+        )
+
+        cv2.imwrite(filename, frame)
+
+        print("Photo saved:", filename)
+
+    # Start video recording
+    elif key == ord('v'):
+
+        if not recording:
+
+            filename = datetime.now().strftime(
+                "video_%Y%m%d_%H%M%S.mp4"
+            )
+
+            height, width = frame.shape[:2]
+
+            fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+
+            video_writer = cv2.VideoWriter(
+                filename,
+                fourcc,
+                20.0,
+                (width, height)
+            )
+
+            if not video_writer.isOpened():
+                print("Unable to start video recording")
+                video_writer = None
+            else:
+                recording = True
+                print("Video recording started:", filename)
+
+    # Stop video recording
+    elif key == ord('s'):
+
+        if recording:
+
+            recording = False
+
+            video_writer.release()
+            video_writer = None
+
+            print("Video recording stopped")
+
+    # Exit
+    elif key == ord('q'):
+        break
+
+# Release resources
+if recording and video_writer is not None:
+    video_writer.release()
+
+camera.release()
+cv2.destroyAllWindows()
+
+print("Camera closed successfully!")
