@@ -1,1 +1,34 @@
 
+import joblib
+import pandas as pd
+
+# Load the saved model
+saved_data = joblib.load("pump_model.pkl")
+
+model = saved_data["model"]
+features = saved_data["features"]
+labels = saved_data["labels"]
+
+print("=== PUMP MOTOR DECISION SYSTEM ===")
+
+# Runtime inputs
+soil_moisture = float(input("Enter Soil Moisture: "))
+temperature = float(input("Enter Temperature: "))
+air_humidity = float(input("Enter Air Humidity: "))
+
+# Create input dataframe
+input_data = pd.DataFrame(
+    [[soil_moisture, temperature, air_humidity]],
+    columns=features
+)
+
+# Predict
+prediction = model.predict(input_data)[0]
+
+# Display result
+print("\n========== RESULT ==========")
+print("Soil Moisture:", soil_moisture)
+print("Temperature:", temperature)
+print("Air Humidity:", air_humidity)
+print("Pump Decision:", labels[prediction])
+print("===========================")
