@@ -1,1 +1,35 @@
 
+import pandas as pd
+import joblib
+
+# Load saved model file
+saved_data = joblib.load("pump_model.pkl")
+
+# Extract model, features and labels
+model = saved_data["model"]
+features = saved_data["features"]
+labels = saved_data["labels"]
+
+# Load CSV data
+data = pd.read_csv("test data1.csv")
+
+# Select the latest sensor readings
+latest_data = data.iloc[[-1]]
+
+# Extract required input features
+input_data = latest_data[features]
+
+# Predict pump decision
+prediction = model.predict(input_data)[0]
+
+# Convert prediction into label
+pump_status = labels[prediction]
+
+# Display sensor readings and decision
+print("-----------------------------------")
+print("SOIL MOISTURE:", latest_data["Soil Moisture"].iloc[0])
+print("TEMPERATURE:", latest_data["Temperature"].iloc[0])
+print("AIR HUMIDITY:", latest_data["Air Humidity"].iloc[0])
+print("-----------------------------------")
+print("PUMP MOTOR DECISION:", pump_status)
+print("-----------------------------------")
