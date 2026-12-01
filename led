@@ -1,1 +1,795 @@
+/*
+  MALINENI LAKSHMAIAH WOMEN'S ENGINEERING COLLEGE
 
+  One Week Faculty Development Program
+  on "IoT with Edge AI"
+
+  Organised by Dept. of AIDS
+
+  ESP8266 NodeMCU - Web-Based LED ON/OFF Control
+*/
+
+// ========================================
+// LIBRARY INCLUSION
+// ========================================
+
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+
+// ========================================
+// LED CONFIGURATION
+// ========================================
+
+#define LED_PIN D1
+
+bool ledState = false;
+
+// ========================================
+// NODEMCU WIFI ACCESS POINT
+// ========================================
+
+const char* ssid = "MLEW_IOT_FDP";
+const char* password = "12345678";
+
+ESP8266WebServer server(80);
+
+// ========================================
+// COMPLETE WEBPAGE
+// ========================================
+
+const char webpage[] PROGMEM = R"rawliteral(
+
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1">
+
+<title>MLEW - IoT with Edge AI</title>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  color: white;
+
+  background: linear-gradient(
+    -45deg,
+    #081b33,
+    #172554,
+    #4c1d95,
+    #064e3b
+  );
+
+  background-size: 400% 400%;
+
+  animation: backgroundMove 18s ease infinite,
+             slowBlink 5s ease-in-out infinite;
+}
+
+@keyframes backgroundMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes slowBlink {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(0.85); }
+}
+
+/* COLLEGE HEADING */
+
+.header {
+  padding: 30px 12px 25px;
+
+  background: rgba(0,0,0,0.35);
+
+  border-bottom: 3px solid #facc15;
+
+  box-shadow: 0 5px 25px rgba(0,0,0,0.4);
+}
+
+.college {
+  font-family: Georgia, serif;
+
+  font-size: clamp(23px, 4vw, 38px);
+
+  font-weight: bold;
+
+  background: linear-gradient(
+    90deg,
+    #ff3333,
+    #ffff00,
+    #00ff99,
+    #00ccff,
+    #ff66ff
+  );
+
+  background-size: 300%;
+
+  color: transparent;
+
+  background-clip: text;
+
+  -webkit-background-clip: text;
+
+  animation: rainbow 6s linear infinite;
+}
+
+@keyframes rainbow {
+  0% { background-position: 0%; }
+  100% { background-position: 300%; }
+}
+
+/* PROGRAM TITLE */
+
+.program {
+  font-family: Georgia, serif;
+
+  font-size: clamp(18px, 3vw, 27px);
+
+  font-weight: bold;
+
+  color: #ffffff;
+
+  margin-top: 18px;
+
+  text-shadow: 0 0 12px #00ffff;
+
+  line-height: 1.5;
+}
+
+.organiser {
+  font-family: Georgia, serif;
+
+  color: #ffdf6c;
+
+  font-size: 21px;
+
+  font-style: italic;
+
+  margin-top: 12px;
+}
+
+.subtitle {
+  color: #a5f3fc;
+
+  margin-top: 12px;
+
+  font-size: 16px;
+
+  letter-spacing: 2px;
+}
+
+/* MAIN CONTAINER */
+
+.container {
+  max-width: 1050px;
+
+  margin: auto;
+
+  padding: 25px 15px;
+}
+
+.section-title {
+  font-family: Georgia, serif;
+
+  color: #ffff99;
+
+  font-size: 25px;
+
+  margin-bottom: 25px;
+
+  text-shadow: 0 0 12px #ffcc00;
+}
+
+/* LED CONTROL CARD */
+
+.cards {
+  display: grid;
+
+  grid-template-columns:
+  repeat(auto-fit, minmax(260px, 1fr));
+
+  gap: 22px;
+
+  max-width: 500px;
+
+  margin: auto;
+}
+
+.card {
+  padding: 35px 20px;
+
+  border-radius: 20px;
+
+  background: rgba(255,255,255,0.13);
+
+  border: 1px solid rgba(255,255,255,0.3);
+
+  box-shadow: 0 8px 25px rgba(0,0,0,0.35);
+
+  backdrop-filter: blur(8px);
+
+  transition: transform 0.4s,
+              box-shadow 0.4s;
+}
+
+.card:hover {
+  transform: translateY(-8px) scale(1.02);
+
+  box-shadow: 0 0 25px #00ffff;
+}
+
+.card h2 {
+  font-family: Georgia, serif;
+
+  font-size: 25px;
+
+  margin: 5px 0 25px;
+
+  color: #aaff77;
+}
+
+/* LED STATUS */
+
+.led-status {
+  font-size: 38px;
+
+  font-weight: bold;
+
+  margin: 20px 0;
+
+  text-shadow: 0 0 15px white;
+}
+
+.status {
+  font-size: 16px;
+
+  color: #d1fae5;
+
+  margin-top: 20px;
+}
+
+/* TOGGLE SWITCH */
+
+.switch {
+  position: relative;
+
+  display: inline-block;
+
+  width: 100px;
+
+  height: 50px;
+
+  margin: 15px 0;
+}
+
+.switch input {
+  opacity: 0;
+
+  width: 0;
+
+  height: 0;
+}
+
+.slider {
+  position: absolute;
+
+  cursor: pointer;
+
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  background-color: #777;
+
+  transition: 0.4s;
+
+  border-radius: 50px;
+
+  box-shadow: 0 0 10px rgba(0,0,0,0.4);
+}
+
+.slider:before {
+  position: absolute;
+
+  content: "";
+
+  height: 38px;
+  width: 38px;
+
+  left: 6px;
+  bottom: 6px;
+
+  background-color: white;
+
+  transition: 0.4s;
+
+  border-radius: 50%;
+}
+
+input:checked + .slider {
+  background-color: #00cc66;
+
+  box-shadow: 0 0 20px #00ff99;
+}
+
+input:checked + .slider:before {
+  transform: translateX(50px);
+}
+
+/* DEVICE INFORMATION */
+
+.connection {
+  margin: 25px auto;
+
+  padding: 18px;
+
+  background: rgba(0,0,0,0.3);
+
+  border-radius: 15px;
+
+  max-width: 600px;
+}
+
+.connection h3 {
+  color: #ffe66d;
+}
+
+.live {
+  color: #00ff99;
+
+  font-weight: bold;
+
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.4; }
+}
+
+/* FOOTER */
+
+.footer {
+  padding: 22px;
+
+  background: rgba(0,0,0,0.4);
+
+  font-family: Georgia, serif;
+
+  color: white;
+
+  font-size: 15px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- COLLEGE HEADER -->
+
+<div class="header">
+
+  <div class="college">
+    MALINENI LAKSHMAIAH WOMEN'S ENGINEERING COLLEGE
+  </div>
+
+  <div class="program">
+    One Week Faculty Development Program
+    <br>
+    on "IoT with Edge AI"
+  </div>
+
+  <div class="organiser">
+    Organised by Dept. of AIDS
+  </div>
+
+  <div class="subtitle">
+    SMART ENVIRONMENT MONITORING SYSTEM
+  </div>
+
+</div>
+
+<!-- LED CONTROL DASHBOARD -->
+
+<div class="container">
+
+  <h2 class="section-title">
+    LED CONTROL DASHBOARD
+  </h2>
+
+  <div class="cards">
+
+    <div class="card">
+
+      <h2>LED CONTROL</h2>
+
+      <div class="led-status" id="ledText">
+        LED OFF
+      </div>
+
+      <!-- SINGLE ON/OFF SWITCH -->
+
+      <label class="switch">
+
+        <input
+          type="checkbox"
+          id="ledSwitch"
+          onchange="setLedState(this.checked)"
+        >
+
+        <span class="slider"></span>
+
+      </label>
+
+      <div class="status" id="ledStatus">
+        LED is currently OFF
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- DEVICE INFORMATION -->
+
+  <div class="connection">
+
+    <h3>IoT Device Information</h3>
+
+    <p>Device: NodeMCU ESP8266</p>
+
+    <p>Wi-Fi: MLEW_IOT_FDP</p>
+
+    <p>IP Address: 192.168.4.1</p>
+
+    <p>
+      Connection:
+      <span class="live" id="connectionStatus">
+        ● LIVE CONTROL
+      </span>
+    </p>
+
+    <p>
+      Last Updated:
+      <span id="updated">--</span>
+    </p>
+
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+
+<div class="footer">
+
+  MALINENI LAKSHMAIAH WOMEN'S ENGINEERING COLLEGE
+
+  <br><br>
+
+  Department of AIDS | IoT with Edge AI
+
+  <br><br>
+
+  Smart Sensor Based Environmental Monitoring
+
+</div>
+
+<!-- LED CONTROL JAVASCRIPT -->
+
+<script>
+
+// Update LED display on webpage
+
+function displayLedState(state) {
+
+  const ledSwitch =
+    document.getElementById("ledSwitch");
+
+  const ledText =
+    document.getElementById("ledText");
+
+  const ledStatus =
+    document.getElementById("ledStatus");
+
+  ledSwitch.checked = state;
+
+  if (state) {
+
+    ledText.innerText = "LED ON";
+
+    ledText.style.color = "#00ff99";
+
+    ledStatus.innerText = "LED is currently ON";
+
+  }
+
+  else {
+
+    ledText.innerText = "LED OFF";
+
+    ledText.style.color = "#ff7777";
+
+    ledStatus.innerText = "LED is currently OFF";
+
+  }
+
+}
+
+// Send LED ON/OFF command to NodeMCU
+
+async function setLedState(state) {
+
+  const ledStatus =
+    document.getElementById("ledStatus");
+
+  try {
+
+    ledStatus.innerText = "Updating LED...";
+
+    const command = state ? "on" : "off";
+
+    const response = await fetch(
+      "/led?state=" + command,
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+
+      throw new Error("LED control failed");
+
+    }
+
+    const data = await response.json();
+
+    displayLedState(data.led);
+
+    document.getElementById("updated").innerText =
+      new Date().toLocaleTimeString();
+
+  }
+
+  catch(error) {
+
+    ledStatus.innerText = "Connection error";
+
+    document.getElementById("connectionStatus").innerText =
+      "● DISCONNECTED";
+
+    console.log(error);
+
+    updateLedStatus();
+
+  }
+
+}
+
+// Read actual LED status from NodeMCU
+
+async function updateLedStatus() {
+
+  try {
+
+    const response = await fetch(
+      "/status",
+      { cache: "no-store" }
+    );
+
+    if (!response.ok) {
+
+      throw new Error("Server error");
+
+    }
+
+    const data = await response.json();
+
+    displayLedState(data.led);
+
+    document.getElementById("connectionStatus").innerText =
+      "● LIVE CONTROL";
+
+    document.getElementById("updated").innerText =
+      new Date().toLocaleTimeString();
+
+  }
+
+  catch(error) {
+
+    document.getElementById("connectionStatus").innerText =
+      "● CONNECTION ERROR";
+
+    console.log(error);
+
+  }
+
+}
+
+// Initial status update
+
+updateLedStatus();
+
+// Check LED status every 2 seconds
+
+setInterval(updateLedStatus, 2000);
+
+</script>
+
+</body>
+</html>
+
+)rawliteral";
+
+// ========================================
+// WEBPAGE HANDLER
+// ========================================
+
+void handleRoot()
+{
+  server.send_P(200, "text/html", webpage);
+}
+
+// ========================================
+// LED CONTROL HANDLER
+// ========================================
+
+void handleLedControl()
+{
+  if (server.hasArg("state"))
+  {
+    String command = server.arg("state");
+
+    command.toLowerCase();
+
+    if (command == "on" || command == "1")
+    {
+      ledState = true;
+    }
+    else if (command == "off" || command == "0")
+    {
+      ledState = false;
+    }
+    else
+    {
+      server.send(400, "application/json",
+                  "{\"error\":\"Invalid LED command\"}");
+      return;
+    }
+
+    digitalWrite(
+      LED_PIN,
+      ledState ? HIGH : LOW
+    );
+
+    Serial.print("LED Status: ");
+
+    Serial.println(ledState ? "ON" : "OFF");
+  }
+
+  String json = "{\"led\":";
+
+  json += ledState ? "true" : "false";
+
+  json += "}";
+
+  server.sendHeader("Cache-Control", "no-store");
+
+  server.send(200, "application/json", json);
+}
+
+// ========================================
+// LED STATUS HANDLER
+// ========================================
+
+void handleLedStatus()
+{
+  String json = "{\"led\":";
+
+  json += ledState ? "true" : "false";
+
+  json += "}";
+
+  server.sendHeader("Cache-Control", "no-store");
+
+  server.send(200, "application/json", json);
+}
+
+// ========================================
+// SETUP
+// ========================================
+
+void setup()
+{
+  Serial.begin(115200);
+
+  delay(1000);
+
+  Serial.println();
+
+  Serial.println("================================");
+
+  Serial.println("MLEW IoT WITH EDGE AI FDP");
+
+  Serial.println("Starting NodeMCU...");
+
+  Serial.println("================================");
+
+  // Initialize LED
+
+  pinMode(LED_PIN, OUTPUT);
+
+  ledState = false;
+
+  digitalWrite(LED_PIN, LOW);
+
+  // Start Wi-Fi Access Point
+
+  WiFi.mode(WIFI_AP);
+
+  bool result = WiFi.softAP(
+    ssid,
+    password
+  );
+
+  if (result)
+  {
+    Serial.println("WiFi Hotspot Started!");
+  }
+  else
+  {
+    Serial.println("WiFi Hotspot Failed!");
+  }
+
+  // Get IP Address
+
+  IPAddress IP = WiFi.softAPIP();
+
+  Serial.print("WiFi Name: ");
+
+  Serial.println(ssid);
+
+  Serial.print("IP Address: ");
+
+  Serial.println(IP);
+
+  // Configure webpage routes
+
+  server.on("/", handleRoot);
+
+  server.on("/led", HTTP_GET, handleLedControl);
+
+  server.on("/status", HTTP_GET, handleLedStatus);
+
+  // Start web server
+
+  server.begin();
+
+  Serial.println("Web Server Started!");
+
+  Serial.println("Open http://192.168.4.1");
+
+  Serial.println("================================");
+}
+
+// ========================================
+// MAIN LOOP
+// ========================================
+
+void loop()
+{
+  server.handleClient();
+}
