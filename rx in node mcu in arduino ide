@@ -1,1 +1,40 @@
+#define LED_PIN D3
 
+char receivedData;
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(LED_PIN, OUTPUT);
+
+  digitalWrite(LED_PIN, LOW);
+
+  Serial.println("NodeMCU Started!");
+  Serial.println("Waiting for A/B command...");
+}
+
+void loop() {
+
+  if (Serial.available() > 0) {
+
+    receivedData = Serial.read();
+
+    if (receivedData == 'A') {
+
+      digitalWrite(LED_PIN, HIGH);
+
+      Serial.println("Received: A");
+      Serial.println("LED ON");
+
+    }
+
+    else if (receivedData == 'B') {
+
+      digitalWrite(LED_PIN, LOW);
+
+      Serial.println("Received: B");
+      Serial.println("LED OFF");
+
+    }
+  }
+}
