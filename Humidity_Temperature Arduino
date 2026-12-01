@@ -1,1 +1,97 @@
 
+#include "AdafruitIO_WiFi.h"
+#include "DHT.h"
+
+// WiFi credentials
+#define WIFI_SSID "MADHUSRI"
+#define WIFI_PASS "YOUR_HOTSPOT_PASSWORD"
+
+// Adafruit IO credentials
+#define IO_USERNAME "madhusri_0106"
+#define IO_KEY "YOUR_NEW_ADAFRUIT_IO_KEY"
+
+// Adafruit IO connection
+AdafruitIO_WiFi io(IO_USERNAME, IO_KEY,
+                   WIFI_SSID, WIFI_PASS);
+
+// Feed keys - must match your Adafruit IO feeds
+AdafruitIO_Feed *temperatureFeed =
+    io.feed("temperature");
+
+AdafruitIO_Feed *humidityFeed =
+    io.feed("humidity");
+
+// DHT11 configuration
+#define DHTPIN D6
+#define DHTTYPE DHT11
+
+DHT dht(DHTPIN, DHTTYPE);
+
+unsigned long previousMillis = 0;
+const unsigned long interval = 10000;
+
+void setup()
+{
+  Serial.begin(115200);
+  delay(1000);
+
+  dht.begin();
+
+  Serial.println("DHT11 Started");
+  Serial.println("Connecting to Adafruit IO...");
+
+  io.connect();
+
+  while (io.status() < AIO_CONNECTED)
+  {
+    io.run();
+    Serial.print(".");
+    delay(500);
+  }
+
+  Serial.println();
+  Serial.println("Adafruit IO Connected!");
+  Serial.println(io.statusText());
+}
+
+void loop()
+{
+  // Maintain cloud connection
+  io.run();
+
+  if (millis() - previousMillis >= interval)
+  {
+    previousMillis = millis();
+
+    float temp = dht.readTemperature();
+    float hum = dht.readHumidity();
+
+    if (isnan(temp) || isnan(hum))
+    {
+      Serial.println("DHT11 reading failed!");
+      return;
+    }
+
+    Serial.println("-----------------------");
+
+    Serial.print("Temperature: ");
+    Serial.print(temp);
+    Serial.println(" C");
+
+    Serial.print("Humidity: ");
+    Serial.print(hum);
+    Serial.println(" %");
+
+    // Send values to Adafruit IO
+    bool tempSent = temperatureFeed->save(temp);
+    bool humSent = humidityFeed->save(hum);
+
+    Serial.print("Temperature feed save: ");
+    Serial.println(tempSent ? "Accepted" : "Failed");
+
+    Serial.print("Humidity feed save: ");
+    Serial.println(humSent ? "Accepted" : "Failed");
+
+    Serial.println("-----------------------");
+  }
+}
