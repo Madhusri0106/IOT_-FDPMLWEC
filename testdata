@@ -1,1 +1,9 @@
+import joblib
 
+model = joblib.load("pump_model.pkl")
+
+print("Loaded object type:", type(model))
+print("Model contents:", model)
+
+if isinstance(model, dict):
+    print("Dictionary keys:", model.keys())
