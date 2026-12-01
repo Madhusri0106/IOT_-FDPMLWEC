@@ -1,1 +1,69 @@
 
+import joblib
+import pandas as pd
+import serial
+import time
+
+# Serial communication with NodeMCU
+ser = serial.Serial("COM8", 9600, timeout=1)
+time.sleep(2)
+
+# Load trained ML model
+saved_data = joblib.load("pump_model.pkl")
+
+model = saved_data["model"]
+features = saved_data["features"]
+labels = saved_data["labels"]
+
+print("=================================")
+print("  ML PUMP MOTOR DECISION SYSTEM  ")
+print("=================================")
+
+try:
+    while True:
+
+        # Get runtime inputs
+        soil_moisture = float(input("Enter Soil Moisture: "))
+        temperature = float(input("Enter Temperature: "))
+        air_humidity = float(input("Enter Air Humidity: "))
+
+        # Prepare input for model
+        input_data = pd.DataFrame(
+            [[soil_moisture, temperature, air_humidity]],
+            columns=features
+        )
+
+        # Predict pump decision
+        prediction = model.predict(input_data)[0]
+
+        # Display prediction
+        pump_status = labels[prediction]
+
+        print("\n---------------------------------")
+        print("Soil Moisture:", soil_moisture)
+        print("Temperature:", temperature)
+        print("Air Humidity:", air_humidity)
+        print("Pump Decision:", pump_status)
+        print("---------------------------------")
+
+        # Send serial character to NodeMCU
+        if prediction == 1:
+            ser.write(b'A')
+            print("Serial Data Sent: A")
+            print("LED Status: ON")
+
+        elif prediction == 0:
+            ser.write(b'B')
+            print("Serial Data Sent: B")
+            print("LED Status: OFF")
+
+        # Continue or exit
+        choice = input("\nEnter Y to continue or N to exit: ")
+
+        if choice.upper() == 'N':
+            break
+
+finally:
+    ser.close()
+    print("Serial communication closed.")
+
