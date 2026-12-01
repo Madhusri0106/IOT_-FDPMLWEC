@@ -1,1 +1,86 @@
 
+#include "AdafruitIO_WiFi.h"
+
+// WiFi details
+#define WIFI_SSID "MADHUSRI"
+#define WIFI_PASS "12345678"
+
+// Adafruit IO details
+#define IO_USERNAME "madhusri_0106"
+#define IO_KEY "aio_fssF21cLc1FmfBIjepiuOf3xH7ZA"
+
+// Adafruit IO connection
+AdafruitIO_WiFi io(IO_USERNAME, IO_KEY,
+                   WIFI_SSID, WIFI_PASS);
+
+// IMPORTANT: Use your actual feed KEY
+AdafruitIO_Feed *ledFeed = io.feed("Button1");
+
+// External LED connected to D2
+#define LED_PIN D4
+
+// Receive toggle values
+void handleMessage(AdafruitIO_Data *data)
+{
+  String value = data->toString();
+  value.trim();
+  value.toUpperCase();
+
+  Serial.print("Received from Adafruit IO: ");
+  Serial.println(value);
+
+  if (value == "1" || value == "ON" ||
+      value == "TRUE")
+  {
+    digitalWrite(LED_PIN, HIGH);
+    Serial.println("LED IS ON");
+  }
+  else if (value == "0" || value == "OFF" ||
+           value == "FALSE")
+  {
+    digitalWrite(LED_PIN, LOW);
+    Serial.println("LED IS OFF");
+  }
+  else
+  {
+    Serial.println("Unknown feed value!");
+  }
+}
+
+void setup()
+{
+  Serial.begin(115200);
+
+  pinMode(LED_PIN, OUTPUT);
+  digitalWrite(LED_PIN, LOW);
+
+  Serial.println("Starting Adafruit IO...");
+
+  // Register callback
+  ledFeed->onMessage(handleMessage);
+
+  // Connect
+  io.connect();
+
+  while (io.status() < AIO_CONNECTED)
+  {
+    io.run();
+    Serial.print(".");
+    delay(500);
+  }
+
+  Serial.println();
+  Serial.println("Adafruit IO CONNECTED!");
+
+  // Request latest feed value
+  ledFeed->get();
+}
+
+void loop()
+{
+  io.run();
+}
+
+
+
+
